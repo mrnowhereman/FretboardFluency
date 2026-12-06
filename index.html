@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Fretboard Studio — Guitar Music Theory</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #181c23;
+    --surface-2: #222732;
+    --border: #2e3545;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #f59e0b;
+    --accent-hover: #d97706;
+    --root-color: #ef4444;
+    --third-color: #3b82f6;
+    --fifth-color: #10b981;
+    --note-color: #6366f1;
+    --fret-wood: #231914;
+    --fret-wire: #9ca3af;
+    --string-color: #e2e8f0;
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 84px;
+  }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+
+  .brand span.badge {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--accent);
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .audio-status {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  /* Main Container */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .view {
+    display: none;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .view.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cards & Controls */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 12px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  select, button {
+    font-family: inherit;
+    font-size: 0.9rem;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  select:focus, button:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: #111827;
+    font-weight: 600;
+    border-color: var(--accent);
+  }
+
+  button.primary:hover {
+    background: var(--accent-hover);
+  }
+
+  button.small {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+
+  button.active-pill {
+    background: var(--accent);
+    color: #111;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Interactive Fretboard */
+  .fretboard-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #140f0c;
+    border: 2px solid #3c2a21;
+    border-radius: 10px;
+    padding: 14px 10px 10px 10px;
+  }
+
+  .fretboard {
+    min-width: 780px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    user-select: none;
+  }
+
+  .fret-numbers {
+    display: grid;
+    grid-template-columns: 46px repeat(15, 1fr);
+    margin-bottom: 6px;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .string-row {
+    display: grid;
+    grid-template-columns: 46px repeat(15, 1fr);
+    height: 36px;
+    align-items: center;
+    position: relative;
+  }
+
+  .string-wire {
+    position: absolute;
+    left: 46px;
+    right: 0;
+    background: linear-gradient(180deg, #f8fafc, #94a3b8);
+    pointer-events: none;
+    z-index: 1;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+
+  .string-row.vibrating .string-wire {
+    animation: vibrate 0.25s linear;
+    background: var(--accent);
+  }
+
+  @keyframes vibrate {
+    0%, 100% { transform: translateY(0); }
+    25% { transform: translateY(-2px); }
+    50% { transform: translateY(2px); }
+    75% { transform: translateY(-1px); }
+  }
+
+  .fret-cell {
+    height: 100%;
+    border-right: 2px solid var(--fret-wire);
+    background: var(--fret-wood);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .fret-cell.nut {
+    background: #1e242b;
+    border-right: 5px solid #e2e8f0;
+  }
+
+  .fret-marker-dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .note-pill {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fff;
+    z-index: 2;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    transition: transform 0.1s ease;
+  }
+
+  .fret-cell:active .note-pill {
+    transform: scale(1.2);
+  }
+
+  .note-pill.dimmed {
+    opacity: 0.22;
+    transform: scale(0.85);
+  }
+
+  .note-pill.hidden-note {
+    opacity: 0;
+  }
+
+  .fret-cell:hover .note-pill.hidden-note {
+    opacity: 0.45;
+    background: #475569;
+  }
+
+  .bg-root { background: var(--root-color); }
+  .bg-third { background: var(--third-color); }
+  .bg-fifth { background: var(--fifth-color); }
+  .bg-scale { background: var(--note-color); }
+
+  /* Scale Formula Strip */
+  .formula-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .formula-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 48px;
+  }
+
+  .formula-chip strong {
+    font-size: 0.95rem;
+    color: var(--text);
+  }
+
+  .formula-chip span {
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+
+  /* Lessons */
+  .lesson-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+  }
+
+  .lesson-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .lesson-card.completed {
+    border-color: rgba(16, 185, 129, 0.5);
+  }
+
+  .lesson-tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .lesson-card h3 {
+    margin: 6px 0 8px 0;
+    font-size: 1.05rem;
+  }
+
+  .lesson-card p {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin: 0 0 14px 0;
+  }
+
+  .lesson-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Trainer / Quiz */
+  .quiz-box {
+    text-align: center;
+    padding: 18px 10px;
+  }
+
+  .quiz-prompt {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .quiz-sub {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 18px;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    max-width: 560px;
+    margin: 0 auto 16px auto;
+  }
+
+  .stats-bar {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .feedback-msg {
+    min-height: 24px;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  /* Chords & Progressions */
+  .chords-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .chord-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+
+  .chord-card:hover, .chord-card.selected {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .chord-numeral {
+    font-size: 0.78rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .chord-name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 2px 0;
+  }
+
+  .chord-notes {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .progression-slots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 12px 0;
+  }
+
+  .prog-slot {
+    background: var(--surface-2);
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 14px 8px;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .prog-slot.filled {
+    border-style: solid;
+    border-color: var(--border);
+  }
+
+  .prog-slot.playing {
+    border-color: var(--accent);
+    background: rgba(245, 158, 11, 0.16);
+  }
+
+  /* Bottom Navigation */
+  nav.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 60;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    color: var(--text-muted);
+    padding: 10px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .nav-btn.active {
+    color: var(--accent);
+  }
+
+  .nav-icon {
+    font-size: 1.15rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>🎸 Fretboard Studio</span>
+    <span class="badge">Theory Lab</span>
+  </div>
+  <button class="audio-status" id="soundToggleBtn" onclick="toggleMute()">🔊 Sound: ON</button>
+</header>
+
+<main>
+  <!-- ==================== VIEW 1: EXPLORER ==================== -->
+  <section id="view-explorer" class="view active">
+    <div class="card">
+      <div class="card-title">
+        <span>Interactive Fretboard Explorer</span>
+        <div style="display:flex; gap:6px;">
+          <button class="small primary" onclick="playCurrentScale()">▶ Play Scale</button>
+          <button class="small" onclick="toggleLabelMode()" id="labelModeBtn">Show: Notes</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="rootSelect">Root Note</label>
+          <select id="rootSelect" onchange="renderFretboard()"></select>
+        </div>
+        <div class="control-group">
+          <label for="scaleSelect">Scale / Mode</label>
+          <select id="scaleSelect" onchange="renderFretboard()"></select>
+        </div>
+        <div class="control-group">
+          <label for="positionSelect">Fret Position</label>
+          <select id="positionSelect" onchange="renderFretboard()">
+            <option value="all">Full Neck (Frets 0–15)</option>
+            <option value="0-4">Open / Position 1 (0–4)</option>
+            <option value="4-8">Position 2 (4–8)</option>
+            <option value="7-11">Position 3 (7–11)</option>
+            <option value="9-13">Position 4 (9–13)</option>
+            <option value="12-15">Octave Zone (12–15)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="tuningSelect">Tuning</label>
+          <select id="tuningSelect" onchange="renderFretboard()">
+            <option value="standard">Standard (E A D G B E)</option>
+            <option value="dropd">Drop D (D A D G B E)</option>
+            <option value="dadgad">DADGAD (D A D G A D)</option>
+            <option value="openg">Open G (D G D G B D)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><span class="dot bg-root"></span> Root (1)</div>
+        <div class="legend-item"><span class="dot bg-third"></span> 3rd (b3 / 3)</div>
+        <div class="legend-item"><span class="dot bg-fifth"></span> 5th (5 / b5)</div>
+        <div class="legend-item"><span class="dot bg-scale"></span> Scale Tone</div>
+        <div class="legend-item" style="margin-left:auto;">Tap any fret to pluck</div>
+      </div>
+
+      <div class="fretboard-wrapper">
+        <div class="fretboard" id="fretboard"></div>
+      </div>
+
+      <div class="formula-bar" id="formulaBar"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: LESSONS ==================== -->
+  <section id="view-lessons" class="view">
+    <div class="card">
+      <div class="card-title">
+        <span>Guided Guitar Theory Curriculum</span>
+        <span id="lessonProgressText" style="font-size:0.82rem; color:var(--accent);">0 / 6 Completed</span>
+      </div>
+      <p style="margin:0; font-size:0.88rem; color:var(--text-muted);">
+        Work through each core concept in order. Tap <strong>Load on Fretboard</strong> to visualize and hear the pattern immediately.
+      </p>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+  </section>
+
+  <!-- ==================== VIEW 3: TRAINER ==================== -->
+  <section id="view-trainer" class="view">
+    <div class="card">
+      <div class="card-title">
+        <span>Fretboard & Ear Trainer</span>
+        <div style="display:flex; gap:6px;">
+          <button class="small active-pill" id="modeNoteBtn" onclick="setQuizMode('note')">Note Finder</button>
+          <button class="small" id="modeIntervalBtn" onclick="setQuizMode('interval')">Intervals</button>
+          <button class="small" id="modeEarBtn" onclick="setQuizMode('ear')">Ear Chords</button>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <span>Score: <strong id="quizScore" style="color:var(--text)">0</strong></span>
+        <span>Streak: <strong id="quizStreak" style="color:var(--accent)">0</strong> 🔥</span>
+      </div>
+
+      <div class="quiz-box">
+        <div class="quiz-prompt" id="quizPrompt">Loading challenge...</div>
+        <div class="quiz-sub" id="quizSub"></div>
+        <div style="margin-bottom:14px;">
+          <button class="small" id="replayQuizAudioBtn" onclick="playQuizPromptAudio()">🔊 Hear Audio Clue</button>
+        </div>
+        <div class="options-grid" id="quizOptions"></div>
+        <div class="feedback-msg" id="quizFeedback"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: CHORDS & PROGRESSIONS ==================== -->
+  <section id="view-chords" class="view">
+    <div class="card">
+      <div class="card-title">
+        <span>Diatonic Key Chords & Groove Looper</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="chordKeyRoot" onchange="renderChordsView()"></select>
+          <select id="chordKeyType" onchange="renderChordsView()">
+            <option value="major">Major Key</option>
+            <option value="minor">Natural Minor Key</option>
+          </select>
+        </div>
+      </div>
+
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0;">
+        Tap any diatonic chord below to hear it strummed and add it to your 4-bar progression looper.
+      </p>
+
+      <div class="chords-row" id="diatonicChordsRow"></div>
+
+      <div style="border-top:1px solid var(--border); padding-top:14px;">
+        <div class="card-title">
+          <span>4-Bar Progression Looper</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="small" onclick="loadPresetProgression([0, 4, 5, 3])">Pop I–V–vi–IV</button>
+            <button class="small" onclick="loadPresetProgression([1, 4, 0, 0])">Jazz ii–V–I</button>
+            <button class="small" onclick="clearProgression()">Clear</button>
+            <button class="small primary" id="loopToggleBtn" onclick="toggleProgressionLoop()">▶ Play Loop</button>
+          </div>
+        </div>
+
+        <div class="progression-slots" id="progressionSlots"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchView('explorer', this)">
+    <span class="nav-icon">🎸</span>
+    <span>Fretboard</span>
+  </button>
+  <button class="nav-btn" onclick="switchView('lessons', this)">
+    <span class="nav-icon">📘</span>
+    <span>Lessons</span>
+  </button>
+  <button class="nav-btn" onclick="switchView('trainer', this)">
+    <span class="nav-icon">🎯</span>
+    <span>Trainer</span>
+  </button>
+  <button class="nav-btn" onclick="switchView('chords', this)">
+    <span class="nav-icon">🎹</span>
+    <span>Chords</span>
+  </button>
+</nav>
+
+<script>
+  // ==================== MUSIC THEORY DATA ====================
+  const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+  const SCALES = {
+    major: {
+      name: 'Major (Ionian)',
+      intervals: [0, 2, 4, 5, 7, 9, 11],
+      degrees: ['1', '2', '3', '4', '5', '6', '7']
+    },
+    minor: {
+      name: 'Natural Minor (Aeolian)',
+      intervals: [0, 2, 3, 5, 7, 8, 10],
+      degrees: ['1', '2', 'b3', '4', '5', 'b6', 'b7']
+    },
+    minorPent: {
+      name: 'Minor Pentatonic',
+      intervals: [0, 3, 5, 7, 10],
+      degrees: ['1', 'b3', '4', '5', 'b7']
+    },
+    majorPent: {
+      name: 'Major Pentatonic',
+      intervals: [0, 2, 4, 7, 9],
+      degrees: ['1', '2', '3', '5', '6']
+    },
+    blues: {
+      name: 'Blues Scale',
+      intervals: [0, 3, 5, 6, 7, 10],
+      degrees: ['1', 'b3', '4', 'b5', '5', 'b7']
+    },
+    dorian: {
+      name: 'Dorian Mode',
+      intervals: [0, 2, 3, 5, 7, 9, 10],
+      degrees: ['1', '2', 'b3', '4', '5', '6', 'b7']
+    },
+    mixolydian: {
+      name: 'Mixolydian Mode',
+      intervals: [0, 2, 4, 5, 7, 9, 10],
+      degrees: ['1', '2', '3', '4', '5', '6', 'b7']
+    },
+    harmonicMinor: {
+      name: 'Harmonic Minor',
+      intervals: [0, 2, 3, 5, 7, 8, 11],
+      degrees: ['1', '2', 'b3', '4', '5', 'b6', '7']
+    }
+  };
+
+  // MIDI note numbers from high string (1st) to low string (6th)
+  const TUNINGS = {
+    standard: [64, 59, 55, 50, 45, 40], // E4 B3 G3 D3 A2 E2
+    dropd:    [64, 59, 55, 50, 45, 38], // E4 B3 G3 D3 A2 D2
+    dadgad:   [62, 57, 55, 50, 45, 38], // D4 A3 G3 D3 A2 D2
+    openg:    [62, 59, 55, 50, 43, 38]  // D4 B3 G3 D3 G2 D2
+  };
+
+  const STRING_THICKNESS = [1.2, 1.5, 1.9, 2.4, 3.0, 3.6];
+  const SINGLE_DOT_FRETS = [3, 5, 7, 9, 15];
+  const DOUBLE_DOT_FRETS = [12];
+
+  const LESSONS = [
+    {
+      id: 'l1',
+      step: 'Lesson 1 • Foundations',
+      title: 'The 12-Note Musical Alphabet',
+      desc: 'Every fret equals one half-step (semitone). Notice how B–C and E–F have no sharp/flat between them, and fret 12 repeats the open string an octave higher.',
+      root: 'E',
+      scale: 'major',
+      pos: 'all'
+    },
+    {
+      id: 'l2',
+      step: 'Lesson 2 • Essential Shapes',
+      title: 'The Minor Pentatonic Box',
+      desc: 'The 5-note backbone of rock and blues solos (1, b3, 4, 5, b7). In A Minor at fret 5, every note fits cleanly under four fingers.',
+      root: 'A',
+      scale: 'minorPent',
+      pos: '4-8'
+    },
+    {
+      id: 'l3',
+      step: 'Lesson 3 • Theory Core',
+      title: 'The Major Scale Formula (W-W-H-W-W-W-H)',
+      desc: 'Whole and half steps create the Major scale (1-2-3-4-5-6-7). All chord names and interval formulas are measured against this master ruler.',
+      root: 'C',
+      scale: 'major',
+      pos: '0-4'
+    },
+    {
+      id: 'l4',
+      step: 'Lesson 4 • Expression',
+      title: 'Adding the Blue Note (b5)',
+      desc: 'Insert a flattened 5th (b5) into the Minor Pentatonic scale to get the 6-note Blues scale—ideal for expressive passing tension.',
+      root: 'E',
+      scale: 'blues',
+      pos: '0-4'
+    },
+    {
+      id: 'l5',
+      step: 'Lesson 5 • Modal Color',
+      title: 'Dorian: Minor with a Bright 6th',
+      desc: 'Compare Natural Minor (b6) with Dorian (natural 6). That raised 6th gives Santana, funk, and fusion grooves their signature lift.',
+      root: 'D',
+      scale: 'dorian',
+      pos: '9-13'
+    },
+    {
+      id: 'l6',
+      step: 'Lesson 6 • Dominant Groove',
+      title: 'Mixolydian: Major with a Flat 7',
+      desc: 'Take a Major scale and lower the 7th by one fret (b7). Mixolydian is the sound of classic rock vamps, blues-rock, and dominant 7th chords.',
+      root: 'G',
+      scale: 'mixolydian',
+      pos: '0-4'
+    }
+  ];
+
+  // ==================== AUDIO ENGINE (WEB AUDIO API) ====================
+  let audioCtx = null;
+  let isMuted = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    document.getElementById('soundToggleBtn').textContent = isMuted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+  }
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function pluckMidi(midi, delay = 0, duration = 1.1) {
+    if (isMuted) return;
+    ensureAudio();
+
+    const now = audioCtx.currentTime + delay;
+    const freq = midiToFreq(midi);
+
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    // Plucked string harmonic blend
+    osc1.type = 'triangle';
+    osc2.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq, now);
+
+    // Low-pass filter decay mimics string damping
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(freq * 5.5, now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.3, 180), now + duration);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    const osc2Gain = audioCtx.createGain();
+    osc2Gain.gain.value = 0.25;
+
+    osc1.connect(filter);
+    osc2.connect(osc2Gain);
+    osc2Gain.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + duration + 0.05);
+    osc2.stop(now + duration + 0.05);
+  }
+
+  // ==================== APP STATE ====================
+  let showDegrees = false;
+  let completedLessons = JSON.parse(localStorage.getItem('fs_completed_lessons') || '[]');
+  let quizMode = 'note';
+  let quizScore = 0;
+  let quizStreak = 0;
+  let currentQuiz = null;
+  let progression = [null, null, null, null];
+  let loopInterval = null;
+  let loopStep = 0;
+
+  // ==================== INITIALIZATION ====================
+  function init() {
+    const rootSelect = document.getElementById('rootSelect');
+    const chordKeyRoot = document.getElementById('chordKeyRoot');
+    NOTES.forEach((n, idx) => {
+      rootSelect.add(new Option(n, n));
+      chordKeyRoot.add(new Option(n, idx));
+    });
+    rootSelect.value = 'A';
+    chordKeyRoot.value = '0';
+
+    const scaleSelect = document.getElementById('scaleSelect');
+    Object.entries(SCALES).forEach(([key, val]) => {
+      scaleSelect.add(new Option(val.name, key));
+    });
+    scaleSelect.value = 'minorPent';
+
+    renderFretboard();
+    renderLessons();
+    generateQuiz();
+    renderChordsView();
+  }
+
+  function switchView(viewName, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(`view-${viewName}`).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+
+  // ==================== VIEW 1: FRETBOARD EXPLORER ====================
+  function toggleLabelMode() {
+    showDegrees = !showDegrees;
+    document.getElementById('labelModeBtn').textContent = showDegrees ? 'Show: Degrees' : 'Show: Notes';
+    renderFretboard();
+  }
+
+  function getDegreeBadgeClass(degree) {
+    if (degree === '1') return 'bg-root';
+    if (degree === '3' || degree === 'b3') return 'bg-third';
+    if (degree === '5' || degree === 'b5') return 'bg-fifth';
+    return 'bg-scale';
+  }
+
+  function renderFretboard() {
+    const rootName = document.getElementById('rootSelect').value;
+    const scaleKey = document.getElementById('scaleSelect').value;
+    const posFilter = document.getElementById('positionSelect').value;
+    const tuningKey = document.getElementById('tuningSelect').value;
+
+    const rootIdx = NOTES.indexOf(rootName);
+    const scaleObj = SCALES[scaleKey];
+    const tuning = TUNINGS[tuningKey];
+
+    let minFret = 0, maxFret = 15;
+    if (posFilter !== 'all') {
+      [minFret, maxFret] = posFilter.split('-').map(Number);
+    }
+
+    const fb = document.getElementById('fretboard');
+    fb.innerHTML = '';
+
+    // Fret numbers header
+    const numRow = document.createElement('div');
+    numRow.className = 'fret-numbers';
+    for (let f = 0; f <= 15; f++) {
+      const cell = document.createElement('div');
+      cell.textContent = f === 0 ? 'OPEN' : f;
+      numRow.appendChild(cell);
+    }
+    fb.appendChild(numRow);
+
+    // 6 Strings
+    tuning.forEach((openMidi, sIdx) => {
+      const row = document.createElement('div');
+      row.className = 'string-row';
+      row.id = `string-row-${sIdx}`;
+
+      const wire = document.createElement('div');
+      wire.className = 'string-wire';
+      wire.style.height = `${STRING_THICKNESS[sIdx]}px`;
+      row.appendChild(wire);
+
+      for (let f = 0; f <= 15; f++) {
+        const midi = openMidi + f;
+        const noteIdx = midi % 12;
+        const noteName = NOTES[noteIdx];
+        const intervalFromRoot = (noteIdx - rootIdx + 12) % 12;
+        const scalePos = scaleObj.intervals.indexOf(intervalFromRoot);
+        const inScale = scalePos !== -1;
+        const degree = inScale ? scaleObj.degrees[scalePos] : '';
+        const inPosition = f >= minFret && f <= maxFret;
+
+        const cell = document.createElement('div');
+        cell.className = `fret-cell ${f === 0 ? 'nut' : ''}`;
+        cell.onclick = () => {
+          pluckMidi(midi);
+          row.classList.remove('vibrating');
+          void row.offsetWidth;
+          row.classList.add('vibrating');
+        };
+
+        // Fretboard inlay markers on middle strings
+        if (sIdx === 2 && SINGLE_DOT_FRETS.includes(f)) {
+          const dot = document.createElement('div');
+          dot.className = 'fret-marker-dot';
+          dot.style.top = '31px';
+          cell.appendChild(dot);
+        }
+        if ((sIdx === 1 || sIdx === 3) && DOUBLE_DOT_FRETS.includes(f)) {
+          const dot = document.createElement('div');
+          dot.className = 'fret-marker-dot';
+          dot.style.top = '31px';
+          cell.appendChild(dot);
+        }
+
+        const pill = document.createElement('div');
+        if (inScale) {
+          pill.className = `note-pill ${getDegreeBadgeClass(degree)} ${inPosition ? '' : 'dimmed'}`;
+          pill.textContent = showDegrees ? degree : noteName;
+        } else {
+          pill.className = 'note-pill hidden-note';
+          pill.textContent = noteName;
+        }
+
+        cell.appendChild(pill);
+        row.appendChild(cell);
+      }
+      fb.appendChild(row);
+    });
+
+    // Formula chips
+    const formulaBar = document.getElementById('formulaBar');
+    formulaBar.innerHTML = '';
+    scaleObj.intervals.forEach((semi, idx) => {
+      const nName = NOTES[(rootIdx + semi) % 12];
+      const deg = scaleObj.degrees[idx];
+      const chip = document.createElement('div');
+      chip.className = 'formula-chip';
+      chip.innerHTML = `<span>${deg}</span><strong>${nName}</strong>`;
+      chip.onclick = () => pluckMidi(60 + semi);
+      formulaBar.appendChild(chip);
+    });
+  }
+
+  function playCurrentScale() {
+    const rootName = document.getElementById('rootSelect').value;
+    const scaleKey = document.getElementById('scaleSelect').value;
+    const rootIdx = NOTES.indexOf(rootName);
+    const baseMidi = 48 + rootIdx; // C3 range
+    const intervals = [...SCALES[scaleKey].intervals, 12];
+
+    intervals.forEach((semi, i) => {
+      pluckMidi(baseMidi + semi, i * 0.28, 0.65);
+    });
+  }
+
+  // ==================== VIEW 2: LESSONS ====================
+  function renderLessons() {
+    const grid = document.getElementById('lessonGrid');
+    grid.innerHTML = '';
+    document.getElementById('lessonProgressText').textContent = `${completedLessons.length} / ${LESSONS.length} Completed`;
+
+    LESSONS.forEach(lesson => {
+      const isDone = completedLessons.includes(lesson.id);
+      const card = document.createElement('div');
+      card.className = `lesson-card ${isDone ? 'completed' : ''}`;
+      card.innerHTML = `
+        <div>
+          <div class="lesson-tag">${lesson.step} ${isDone ? '✓' : ''}</div>
+          <h3>${lesson.title}</h3>
+          <p>${lesson.desc}</p>
+        </div>
+        <div class="lesson-actions">
+          <button class="small primary" onclick="loadLessonOnBoard('${lesson.root}', '${lesson.scale}', '${lesson.pos}')">Load on Fretboard</button>
+          <button class="small" onclick="toggleLessonComplete('${lesson.id}')">${isDone ? 'Completed ✓' : 'Mark Done'}</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function loadLessonOnBoard(root, scale, pos) {
+    document.getElementById('rootSelect').value = root;
+    document.getElementById('scaleSelect').value = scale;
+    document.getElementById('positionSelect').value = pos;
+    renderFretboard();
+    switchView('explorer', document.querySelectorAll('.nav-btn')[0]);
+    setTimeout(playCurrentScale, 200);
+  }
+
+  function toggleLessonComplete(id) {
+    if (completedLessons.includes(id)) {
+      completedLessons = completedLessons.filter(item => item !== id);
+    } else {
+      completedLessons.push(id);
+    }
+    localStorage.setItem('fs_completed_lessons', JSON.stringify(completedLessons));
+    renderLessons();
+  }
+
+  // ==================== VIEW 3: TRAINER ====================
+  function setQuizMode(mode) {
+    quizMode = mode;
+    document.getElementById('modeNoteBtn').classList.toggle('active-pill', mode === 'note');
+    document.getElementById('modeIntervalBtn').classList.toggle('active-pill', mode === 'interval');
+    document.getElementById('modeEarBtn').classList.toggle('active-pill', mode === 'ear');
+    generateQuiz();
+  }
+
+  function generateQuiz() {
+    document.getElementById('quizFeedback').textContent = '';
+    const optionsEl = document.getElementById('quizOptions');
+    optionsEl.innerHTML = '';
+
+    if (quizMode === 'note') {
+      const stringNames = ['1st (High E)', '2nd (B)', '3rd (G)', '4th (D)', '5th (A)', '6th (Low E)'];
+      const sIdx = Math.floor(Math.random() * 6);
+      const fret = Math.floor(Math.random() * 13);
+      const midi = TUNINGS.standard[sIdx] + fret;
+      const answer = NOTES[midi % 12];
+
+      currentQuiz = { answer, midis: [midi] };
+      document.getElementById('quizPrompt').textContent = `What note is on the ${stringNames[sIdx]} string, Fret ${fret}?`;
+      document.getElementById('quizSub').textContent = 'Standard tuning (E A D G B E)';
+
+      const choices = buildChoices(answer, NOTES, 4);
+      choices.forEach(c => createOptionBtn(c));
+    } else if (quizMode === 'interval') {
+      const intervalMap = [
+        { name: 'Minor 3rd (b3)', semi: 3 },
+        { name: 'Major 3rd (3)', semi: 4 },
+        { name: 'Perfect 4th (4)', semi: 5 },
+        { name: 'Perfect 5th (5)', semi: 7 },
+        { name: 'Minor 7th (b7)', semi: 10 },
+        { name: 'Major 7th (7)', semi: 11 }
+      ];
+      const rootIdx = Math.floor(Math.random() * 12);
+      const item = intervalMap[Math.floor(Math.random() * intervalMap.length)];
+      const targetNote = NOTES[(rootIdx + item.semi) % 12];
+
+      currentQuiz = { answer: item.name, midis: [60 + rootIdx, 60 + rootIdx + item.semi] };
+      document.getElementById('quizPrompt').textContent = `From ${NOTES[rootIdx]} up to ${targetNote} is what interval?`;
+      document.getElementById('quizSub').textContent = 'Count semitones or listen to the two-note jump.';
+
+      const choices = buildChoices(item.name, intervalMap.map(i => i.name), 4);
+      choices.forEach(c => createOptionBtn(c));
+    } else if (quizMode === 'ear') {
+      const chordTypes = [
+        { name: 'Major Triad', intervals: [0, 4, 7] },
+        { name: 'Minor Triad', intervals: [0, 3, 7] },
+        { name: 'Dominant 7th', intervals: [0, 4, 7, 10] },
+        { name: 'Diminished Triad', intervals: [0, 3, 6] }
+      ];
+      const rootMidi = 52 + Math.floor(Math.random() * 10);
+      const chosen = chordTypes[Math.floor(Math.random() * chordTypes.length)];
+
+      currentQuiz = {
+        answer: chosen.name,
+        midis: chosen.intervals.map(i => rootMidi + i),
+        isChord: true
+      };
+      document.getElementById('quizPrompt').textContent = 'Identify the chord quality by ear';
+      document.getElementById('quizSub').textContent = 'Tap "Hear Audio Clue" to strum the chord again.';
+
+      chordTypes.forEach(ct => createOptionBtn(ct.name));
+      playQuizPromptAudio();
+    }
+  }
+
+  function playQuizPromptAudio() {
+    if (!currentQuiz) return;
+    currentQuiz.midis.forEach((m, idx) => {
+      pluckMidi(m, idx * (currentQuiz.isChord ? 0.07 : 0.35), 1.2);
+    });
+  }
+
+  function buildChoices(correct, pool, count) {
+    const set = new Set([correct]);
+    while (set.size < count) {
+      set.add(pool[Math.floor(Math.random() * pool.length)]);
+    }
+    return Array.from(set).sort(() => Math.random() - 0.5);
+  }
+
+  function createOptionBtn(label) {
+    const btn = document.createElement('button');
+    btn.textContent = label;
+    btn.onclick = () => checkQuizAnswer(label);
+    document.getElementById('quizOptions').appendChild(btn);
+  }
+
+  function checkQuizAnswer(selected) {
+    const fb = document.getElementById('quizFeedback');
+    if (selected === currentQuiz.answer) {
+      quizScore += 10;
+      quizStreak += 1;
+      fb.style.color = '#10b981';
+      fb.textContent = `Correct! ${currentQuiz.answer}`;
+      playQuizPromptAudio();
+      document.getElementById('quizScore').textContent = quizScore;
+      document.getElementById('quizStreak').textContent = quizStreak;
+      setTimeout(generateQuiz, 950);
+    } else {
+      quizStreak = 0;
+      fb.style.color = '#ef4444';
+      fb.textContent = `Not quite — try again!`;
+      document.getElementById('quizStreak').textContent = quizStreak;
+    }
+  }
+
+  // ==================== VIEW 4: CHORDS & PROGRESSIONS ====================
+  function getDiatonicChords(rootIdx, keyType) {
+    const majorPattern = [
+      { deg: 0, num: 'I', suffix: '', intervals: [0, 4, 7] },
+      { deg: 2, num: 'ii', suffix: 'm', intervals: [0, 3, 7] },
+      { deg: 4, num: 'iii', suffix: 'm', intervals: [0, 3, 7] },
+      { deg: 5, num: 'IV', suffix: '', intervals: [0, 4, 7] },
+      { deg: 7, num: 'V', suffix: '', intervals: [0, 4, 7] },
+      { deg: 9, num: 'vi', suffix: 'm', intervals: [0, 3, 7] },
+      { deg: 11, num: 'vii°', suffix: 'dim', intervals: [0, 3, 6] }
+    ];
+
+    const minorPattern = [
+      { deg: 0, num: 'i', suffix: 'm', intervals: [0, 3, 7] },
+      { deg: 2, num: 'ii°', suffix: 'dim', intervals: [0, 3, 6] },
+      { deg: 3, num: 'III', suffix: '', intervals: [0, 4, 7] },
+      { deg: 5, num: 'iv', suffix: 'm', intervals: [0, 3, 7] },
+      { deg: 7, num: 'v', suffix: 'm', intervals: [0, 3, 7] },
+      { deg: 8, num: 'VI', suffix: '', intervals: [0, 4, 7] },
+      { deg: 10, num: 'VII', suffix: '', intervals: [0, 4, 7] }
+    ];
+
+    const pattern = keyType === 'major' ? majorPattern : minorPattern;
+    return pattern.map(item => {
+      const cRoot = (rootIdx + item.deg) % 12;
+      const chordNotes = item.intervals.map(semi => NOTES[(cRoot + semi) % 12]);
+      const midis = item.intervals.map(semi => 48 + cRoot + semi);
+      return {
+        numeral: item.num,
+        name: `${NOTES[cRoot]}${item.suffix}`,
+        notes: chordNotes.join(' - '),
+        midis
+      };
+    });
+  }
+
+  function renderChordsView() {
+    const rootIdx = parseInt(document.getElementById('chordKeyRoot').value, 10);
+    const keyType = document.getElementById('chordKeyType').value;
+    const chords = getDiatonicChords(rootIdx, keyType);
+
+    const row = document.getElementById('diatonicChordsRow');
+    row.innerHTML = '';
+
+    chords.forEach((ch, idx) => {
+      const card = document.createElement('div');
+      card.className = 'chord-card';
+      card.innerHTML = `
+        <div class="chord-numeral">${ch.numeral}</div>
+        <div class="chord-name">${ch.name}</div>
+        <div class="chord-notes">${ch.notes}</div>
+      `;
+      card.onclick = () => {
+        strumChord(ch.midis);
+        addChordToProgression(ch);
+      };
+      row.appendChild(card);
+    });
+
+    renderProgressionSlots();
+  }
+
+  function strumChord(midis) {
+    midis.forEach((m, i) => pluckMidi(m, i * 0.055, 1.3));
+  }
+
+  function addChordToProgression(chord) {
+    const emptyIdx = progression.findIndex(slot => slot === null);
+    if (emptyIdx !== -1) {
+      progression[emptyIdx] = chord;
+    } else {
+      progression.shift();
+      progression.push(chord);
+    }
+    renderProgressionSlots();
+  }
+
+  function loadPresetProgression(indices) {
+    const rootIdx = parseInt(document.getElementById('chordKeyRoot').value, 10);
+    const keyType = document.getElementById('chordKeyType').value;
+    const chords = getDiatonicChords(rootIdx, keyType);
+    progression = indices.map(i => chords[i]);
+    renderProgressionSlots();
+  }
+
+  function clearProgression() {
+    stopProgressionLoop();
+    progression = [null, null, null, null];
+    renderProgressionSlots();
+  }
+
+  function renderProgressionSlots(activeIndex = -1) {
+    const container = document.getElementById('progressionSlots');
+    container.innerHTML = '';
+    progression.forEach((slot, idx) => {
+      const div = document.createElement('div');
+      div.className = `prog-slot ${slot ? 'filled' : ''} ${idx === activeIndex ? 'playing' : ''}`;
+      div.innerHTML = slot
+        ? `<div style="font-size:0.72rem; color:var(--accent);">${slot.numeral}</div><div>${slot.name}</div>`
+        : `<div style="color:var(--text-muted); font-size:0.8rem;">Bar ${idx + 1}</div>`;
+      container.appendChild(div);
+    });
+  }
+
+  function toggleProgressionLoop() {
+    if (loopInterval) {
+      stopProgressionLoop();
+      return;
+    }
+    if (progression.every(s => s === null)) {
+      loadPresetProgression([0, 4, 5, 3]);
+    }
+    document.getElementById('loopToggleBtn').textContent = '⏹ Stop Loop';
+    loopStep = 0;
+
+    const tick = () => {
+      const current = progression[loopStep];
+      renderProgressionSlots(loopStep);
+      if (current) strumChord(current.midis);
+      loopStep = (loopStep + 1) % 4;
+    };
+
+    tick();
+    loopInterval = setInterval(tick, 1300);
+  }
+
+  function stopProgressionLoop() {
+    if (loopInterval) {
+      clearInterval(loopInterval);
+      loopInterval = null;
+    }
+    document.getElementById('loopToggleBtn').textContent = '▶ Play Loop';
+    renderProgressionSlots(-1);
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
